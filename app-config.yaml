@@ -213,6 +213,12 @@ catalog:
       rules:
         - allow: [Group, User, System]
 
+    # TP 3, étape 4 : le golden path
+    - type: file
+      target: ./templates/node-service/template.yaml
+      rules:
+        - allow: [Template]
+
     ## Uncomment these lines to add more example data
     # - type: url
     #   target: https://github.com/backstage/backstage/blob/master/packages/catalog-model/examples/all.yaml

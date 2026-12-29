@@ -1,0 +1,9 @@
+{
+  "name": "${{ values.name }}",
+  "version": "1.0.0",
+  "description": "${{ values.description }}",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  }
+}

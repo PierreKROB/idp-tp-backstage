@@ -1,0 +1,91 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: node-service-template
+  title: Créer un service Node.js
+  description: Crée un service Node.js prêt à être développé, conteneurisé et construit par GitHub Actions.
+  tags:
+    - nodejs
+    - docker
+    - golden-path
+spec:
+  owner: group:default/platform-team
+  type: service
+
+  parameters:
+    - title: Informations du service
+      required:
+        - name
+        - description
+        - owner
+      properties:
+        name:
+          title: Nom du service
+          type: string
+          description: Nom technique du service, en minuscules, par exemple payments-api
+          pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+          minLength: 3
+          maxLength: 40
+        description:
+          title: Description
+          type: string
+          description: Ce que fait le service, en une phrase
+          minLength: 10
+        owner:
+          title: Équipe responsable
+          type: string
+          ui:field: OwnerPicker
+          ui:options:
+            catalogFilter:
+              kind: Group
+
+    - title: Dépôt GitHub
+      required:
+        - repoUrl
+      properties:
+        repoUrl:
+          title: Dépôt
+          type: string
+          ui:field: RepoUrlPicker
+          ui:options:
+            allowedHosts:
+              - github.com
+
+  steps:
+    - id: fetch
+      name: Générer les fichiers du service
+      action: fetch:template
+      input:
+        url: ./skeleton
+        # Les workflows GitHub Actions contiennent leurs propres expressions ${{ }} :
+        # ils sont copiés tels quels, sans être interprétés par Backstage.
+        copyWithoutTemplating:
+          - .github/workflows/*
+        values:
+          name: ${{ parameters.name }}
+          description: ${{ parameters.description }}
+          owner: ${{ parameters.owner }}
+
+    - id: publish
+      name: Créer et publier le dépôt GitHub
+      action: publish:github
+      input:
+        repoUrl: ${{ parameters.repoUrl }}
+        description: ${{ parameters.description }}
+        defaultBranch: main
+        repoVisibility: public
+
+    - id: register
+      name: Enregistrer le service dans le catalogue
+      action: catalog:register
+      input:
+        repoContentsUrl: ${{ steps.publish.output.repoContentsUrl }}
+        catalogInfoPath: /catalog-info.yaml
+
+  output:
+    links:
+      - title: Dépôt GitHub
+        url: ${{ steps.publish.output.remoteUrl }}
+      - title: Service dans le catalogue
+        icon: catalog
+        entityRef: ${{ steps.register.output.entityRef }}
