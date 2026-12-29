@@ -1,0 +1,42 @@
+# Backstage + PostgreSQL pour les TP du cours IDP.
+# Lancement : docker compose up --build
+# Interface : http://localhost:7007
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: backstage
+      POSTGRES_PASSWORD: backstage
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U backstage"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backstage:
+    build: .
+    ports:
+      - "7007:7007"
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: backstage
+      POSTGRES_PASSWORD: backstage
+      # Le token GitHub est lu dans le fichier .env (jamais versionné).
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+    volumes:
+      # Fichiers modifiés pendant les TP : une modification demande
+      # seulement un redémarrage (docker compose restart backstage).
+      - ./app-config.yaml:/app/app-config.yaml:ro
+      - ./examples:/app/examples:ro
+      - ./catalog:/app/catalog:ro
+      - ./templates:/app/templates:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
